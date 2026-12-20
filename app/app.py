@@ -842,8 +842,41 @@ def baglam_metni_olustur(
     return "\n".join(parcalar)
 
 
+@st.cache_data(ttl=3600, show_spinner=False)
+def gemini_modelleri_al(api_key: str) -> list[str]:
+    """API anahtarının erişebildiği güncel Gemini modellerini canlı olarak listeler."""
+    if not api_key:
+        return []
+    try:
+        r = requests.get(
+            "https://generativelanguage.googleapis.com/v1beta/models",
+            headers={"x-goog-api-key": api_key},
+            timeout=10,
+        )
+        if not r.ok:
+            return []
+        modeller = []
+        for m in r.json().get("models", []):
+            methods = m.get("supportedGenerationMethods") or []
+            if "generateContent" not in methods:
+                continue
+            name = str(m.get("name") or "").replace("models/", "").strip()
+            if name.startswith("gemini") and "embedding" not in name and "tts" not in name and "image" not in name:
+                modeller.append(name)
+        # Flash modellerini öne al
+        def _sira(n: str) -> tuple:
+            flash = 0 if "flash" in n else 1
+            lite = 1 if "lite" in n else 0
+            exp = 1 if ("exp" in n or "preview" in n) else 0
+            return (flash, exp, lite, n)
+
+        return sorted(set(modeller), key=_sira)
+    except Exception:
+        return []
+
+
 def gemini_stream_yanit(api_key: str, model_adi: str, gecmis: list[dict], kullanici_baglami: str):
-    """Google AI Studio (AIza...) ve Vertex AI Express (AQ....) anahtarlarıyla güvenli SSE yanıt üretir."""
+    """Google AI Studio (generativelanguage.googleapis.com) ile canlı model keşifli güvenli SSE yanıt üretir."""
     if not api_key:
         yield "Gemini API anahtarı bulunamadı. Sol menüdeki **⚙️ Ayarlar** bölümünden veya Streamlit Cloud Secrets üzerinden `GEMINI_API_KEY` ekleyebilirsin."
         return
@@ -860,20 +893,20 @@ def gemini_stream_yanit(api_key: str, model_adi: str, gecmis: list[dict], kullan
         "generationConfig": {"temperature": 0.25, "maxOutputTokens": 550},
     }
 
-    vertex_express = api_key.startswith("AQ.")
-    aday_modeller = list(dict.fromkeys([model_adi, "gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-flash-lite"]))
+    canli_modeller = gemini_modelleri_al(api_key)
+    aday_modeller = list(
+        dict.fromkeys(
+            ([model_adi] if model_adi else [])
+            + canli_modeller[:5]
+            + ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.0-flash", "gemini-2.5-flash-lite"]
+        )
+    )
 
     son_hata = None
     for m_adi in aday_modeller:
-        if vertex_express:
-            url = f"https://aiplatform.googleapis.com/v1/publishers/google/models/{m_adi}:streamGenerateContent"
-            headers = {"Content-Type": "application/json", "x-goog-api-key": api_key}
-            params = {"alt": "sse"}
-        else:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{m_adi}:streamGenerateContent"
-            headers = {"Content-Type": "application/json", "x-goog-api-key": api_key}
-            params = {"alt": "sse"}
-
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{m_adi}:streamGenerateContent"
+        headers = {"Content-Type": "application/json", "x-goog-api-key": api_key}
+        params = {"alt": "sse"}
         try:
             with requests.post(url, headers=headers, params=params, json=payload, stream=True, timeout=60) as r:
                 if r.status_code == 404:
@@ -882,18 +915,18 @@ def gemini_stream_yanit(api_key: str, model_adi: str, gecmis: list[dict], kullan
                 if r.status_code in {400, 401, 403}:
                     detay = ""
                     try:
-                        detay = r.json().get("error", {}).get("message", "")[:160]
+                        detay = r.json().get("error", {}).get("message", "")[:180]
                     except Exception:
                         pass
+                    son_hata = f"HTTP {r.status_code}: {detay}" if detay else f"HTTP {r.status_code}"
                     yield (
-                        "Gemini API anahtarı reddedildi veya bu uç nokta için yetkili değil. "
-                        "Google AI Studio'dan (`aistudio.google.com/apikey`) `AIza...` ile başlayan standart bir "
-                        f"Gemini API anahtarı alıp Streamlit Secrets'a eklemeni öneririm.{(' (' + detay + ')') if detay else ''}"
+                        "Gemini API anahtarı reddedildi. Lütfen Streamlit Secrets'taki `GEMINI_API_KEY` değerini kontrol et"
+                        f"{(' (' + detay + ')') if detay else ''}."
                     )
                     return
                 if r.status_code == 429:
-                    yield "Gemini ücretsiz kullanım kotası anlık doldu. Birkaç saniye sonra tekrar deneyebilir veya Ayarlar'dan Groq / Ham Prospektüs moduna geçebilirsin."
-                    return
+                    son_hata = f"Kota dolu ({m_adi})"
+                    continue
                 r.raise_for_status()
                 for line in r.iter_lines(decode_unicode=True):
                     if not line or not line.startswith("data:"):
@@ -915,7 +948,7 @@ def gemini_stream_yanit(api_key: str, model_adi: str, gecmis: list[dict], kullan
             son_hata = re.sub(r"key=[^&\s]+", "key=***", str(e))
             continue
 
-    yield f"Gemini API yanıt üretemedi ({son_hata or 'bilinmeyen hata'}). `AIza...` ile başlayan bir Google AI Studio anahtarı kullanmayı deneyebilirsin."
+    yield f"Gemini API yanıt üretemedi ({son_hata or 'bilinmeyen hata'}). Ayarlar'dan farklı bir model seçebilir veya kısa süre sonra tekrar deneyebilirsin."
 
 
 def groq_stream_yanit(api_key: str, model_adi: str, gecmis: list[dict], kullanici_baglami: str):
@@ -1383,9 +1416,12 @@ def render_ui():
             mod = st.selectbox("Yanıt Motoru", secenekler, index=varsayilan_mod_idx, key="ayar_mod")
             secili_model = None
             if mod == "Gemini API (Bulut)":
-                secili_model = st.selectbox("Gemini Modeli", ["gemini-2.5-flash", "gemini-2.0-flash"], index=0, key="ayar_gemini_model")
+                gem_key = secret_al("GEMINI_API_KEY")
+                canli_gem = gemini_modelleri_al(gem_key) if gem_key else []
+                gem_opts = canli_gem or ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.0-flash"]
+                secili_model = st.selectbox("Gemini Modeli", gem_opts, index=0, key="ayar_gemini_model")
                 if not gemini_var:
-                    st.text_input("GEMINI_API_KEY", type="password", placeholder="AIza...", key="manual_GEMINI_API_KEY")
+                    st.text_input("GEMINI_API_KEY", type="password", placeholder="AQ.... veya AIza...", key="manual_GEMINI_API_KEY")
             elif mod == "Groq API (Bulut)":
                 secili_model = st.selectbox("Groq Modeli", ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"], index=0, key="ayar_groq_model")
                 if not groq_var:
