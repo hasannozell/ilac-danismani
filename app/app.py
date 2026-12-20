@@ -652,6 +652,37 @@ def tema_css_olustur(tema: str) -> str:
         margin: 0.55rem 0 0.3rem 0.2rem;
     }}
 
+    /* Uyarı/Risk kutuları (st.warning, st.error, st.info, st.success) koyu/parlak uyumu */
+    [data-testid="stAlert"] {{
+        background-color: var(--bg-surface) !important;
+        border: 1px solid var(--border-strong) !important;
+        border-radius: 12px !important;
+        color: var(--text-primary) !important;
+    }}
+    [data-testid="stAlert"] p,
+    [data-testid="stAlert"] span,
+    [data-testid="stAlert"] strong,
+    [data-testid="stAlert"] div {{
+        color: var(--text-primary) !important;
+    }}
+    [data-testid="stAlert"]:has(svg[aria-label="Warning"]),
+    div[data-testid="stNotification"]:has(svg) {{
+        background-color: {v['card_warn_bg']} !important;
+        border-left: 4px solid {v['card_warn_border']} !important;
+    }}
+    [data-testid="stAlert"]:has([data-testid="stAlertContentError"]) {{
+        background-color: {v['card_high_bg']} !important;
+        border-left: 4px solid {v['card_high_border']} !important;
+    }}
+    [data-testid="stAlert"]:has([data-testid="stAlertContentWarning"]) {{
+        background-color: {v['card_warn_bg']} !important;
+        border-left: 4px solid {v['card_warn_border']} !important;
+    }}
+    [data-testid="stAlert"]:has([data-testid="stAlertContentSuccess"]) {{
+        background-color: {v['card_ok_bg']} !important;
+        border-left: 4px solid {v['card_ok_border']} !important;
+    }}
+
     /* Tema geçiş kapsülü */
     .theme-badge {{
         display: inline-flex;
@@ -848,40 +879,44 @@ def gemini_modelleri_al(api_key: str) -> list[str]:
     """API anahtarının erişebildiği güncel Gemini modellerini canlı olarak listeler."""
     if not api_key:
         return []
-    try:
-        r = requests.get(
-            "https://generativelanguage.googleapis.com/v1beta/models",
-            headers={"x-goog-api-key": api_key},
-            timeout=5,
-        )
-        if not r.ok:
-            return []
-        modeller = []
-        for m in r.json().get("models", []):
-            methods = m.get("supportedGenerationMethods") or []
-            if "generateContent" not in methods:
+    for req_kwargs in (
+        {"headers": {"x-goog-api-key": api_key}},
+        {"params": {"key": api_key}},
+    ):
+        try:
+            r = requests.get("https://generativelanguage.googleapis.com/v1beta/models", timeout=6, **req_kwargs)
+            if not r.ok:
                 continue
-            name = str(m.get("name") or "").replace("models/", "").strip()
-            if name.startswith("gemini") and not any(x in name for x in ("embedding", "tts", "image", "audio", "robotics", "computer")):
-                modeller.append(name)
+            modeller = []
+            for m in r.json().get("models", []):
+                methods = m.get("supportedGenerationMethods") or []
+                if "generateContent" not in methods:
+                    continue
+                name = str(m.get("name") or "").replace("models/", "").strip()
+                if name.startswith("gemini") and not any(x in name for x in ("embedding", "tts", "image", "audio", "robotics", "computer")):
+                    modeller.append(name)
 
-        def _sira(n: str) -> tuple:
-            tercih = {
-                "gemini-2.5-flash": 0,
-                "gemini-2.0-flash": 1,
-                "gemini-2.5-flash-lite": 2,
-                "gemini-flash-latest": 3,
-            }
-            if n in tercih:
-                return (0, tercih[n], n)
-            flash = 0 if "flash" in n else 2
-            thinking = 1 if ("thinking" in n or "pro" in n) else 0
-            exp = 1 if ("exp" in n or "preview" in n) else 0
-            return (1, flash + thinking, exp, n)
+            def _sira(n: str) -> tuple:
+                tercih = {
+                    "gemini-2.5-flash": 0,
+                    "gemini-3-flash-preview": 1,
+                    "gemini-2.5-flash-lite": 2,
+                    "gemini-flash-latest": 3,
+                    "gemini-2.0-flash": 4,
+                }
+                if n in tercih:
+                    return (0, tercih[n], n)
+                flash = 0 if "flash" in n else 2
+                thinking = 1 if ("thinking" in n or "pro" in n) else 0
+                exp = 1 if ("exp" in n or "preview" in n) else 0
+                return (1, flash + thinking, exp, n)
 
-        return sorted(set(modeller), key=_sira)
-    except Exception:
-        return []
+            sonuc = sorted(set(modeller), key=_sira)
+            if sonuc:
+                return sonuc
+        except Exception:
+            continue
+    return []
 
 
 def gemini_yanit_uret(api_key: str, model_adi: str, gecmis: list[dict], kullanici_baglami: str) -> str:
@@ -900,11 +935,11 @@ def gemini_yanit_uret(api_key: str, model_adi: str, gecmis: list[dict], kullanic
     aday_modeller = list(
         dict.fromkeys(
             ([calisan_onbellek] if calisan_onbellek else [])
+            + canli_modeller[:3]
             + ([model_adi] if model_adi else [])
-            + canli_modeller[:2]
-            + ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-flash-lite"]
+            + ["gemini-2.5-flash", "gemini-3-flash-preview", "gemini-2.5-flash-lite", "gemini-flash-latest"]
         )
-    )[:3]
+    )[:4]
 
     son_hata = None
     for m_adi in aday_modeller:
@@ -927,7 +962,12 @@ def gemini_yanit_uret(api_key: str, model_adi: str, gecmis: list[dict], kullanic
                 r = requests.post(url, headers=headers, json=payload, timeout=12)
 
             if r.status_code == 404:
-                son_hata = f"Model bulunamadı ({m_adi})"
+                detay = ""
+                try:
+                    detay = r.json().get("error", {}).get("message", "")[:140]
+                except Exception:
+                    pass
+                son_hata = f"404 ({m_adi}): {detay}" if detay else f"404 ({m_adi})"
                 continue
             if r.status_code == 429:
                 son_hata = f"Kota dolu ({m_adi})"
@@ -965,7 +1005,7 @@ def gemini_yanit_uret(api_key: str, model_adi: str, gecmis: list[dict], kullanic
             son_hata = re.sub(r"key=[^&\s]+", "key=***", str(e))[:160]
             continue
 
-    return f"Gemini API yanıt üretemedi ({son_hata or 'bilinmeyen hata'}). Kısa süre sonra tekrar deneyebilir veya Ayarlar'dan Groq / Ham Prospektüs moduna geçebilirsin."
+    return f"Gemini API yanıt üretemedi ({son_hata or 'bilinmeyen hata'}). Ayarlar'dan Groq (`GROQ_API_KEY`) veya Ham Prospektüs moduna geçebilirsin."
 
 
 def groq_stream_yanit(api_key: str, model_adi: str, gecmis: list[dict], kullanici_baglami: str):
