@@ -42,36 +42,6 @@ Detaylı JSON raporları: `data/berturk_eval_metrics.json` ve `data/eval_report.
 
 ---
 
-## 🚀 Kurulum ve Çalıştırma
-
-### 1. Streamlit Community Cloud'da Canlıya Alma (Önerilen)
-1. Bu repoyu GitHub'a yükleyin.
-2. [share.streamlit.io](https://share.streamlit.io) → **Create app** → Repo ve ana dosya olarak **`app/app.py`** seçin.
-3. **Settings → Secrets** bölümüne ücretsiz bir API anahtarı ekleyin:
-   ```toml
-   GEMINI_API_KEY = "AIza..."
-   # veya alternatif olarak:
-   # GROQ_API_KEY = "gsk_..."
-   ```
-   *(API anahtarı eklenmese bile etkileşim kontrolü, ilaç rehberi, yan yana karşılaştırma ve ham prospektüs modu sorunsuz çalışır.)*
-
-### 2. Yerel Bilgisayarda Tam GPU Modunda Çalıştırma
-```bash
-pip install -r requirements-local.txt
-ollama pull qwen2.5:3b
-streamlit run app/app.py
-```
-
-İsteğe bağlı veri yenileme ve test betikleri:
-```bash
-python scripts/fetch_titck_kt.py      # TİTCK kataloğunu ve KT PDF'lerini indirir
-python scripts/ingest_titck.py        # PDF'leri ayrıştırır ve ChromaDB'ye indeksler
-python scripts/train_berturk_v2.py    # BERTurk v2 risk sınıflandırıcısını eğitir
-python scripts/evaluate_system.py     # 40 senaryoluk otomatik değerlendirmeyi çalıştırır
-```
-
----
-
 ## 📁 Proje Yapısı
 
 ```text
