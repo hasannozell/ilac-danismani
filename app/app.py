@@ -867,8 +867,8 @@ def gemini_stream_yanit(api_key: str, model_adi: str, gecmis: list[dict], kullan
     for m_adi in aday_modeller:
         if vertex_express:
             url = f"https://aiplatform.googleapis.com/v1/publishers/google/models/{m_adi}:streamGenerateContent"
-            headers = {"Content-Type": "application/json"}
-            params = {"alt": "sse", "key": api_key}
+            headers = {"Content-Type": "application/json", "x-goog-api-key": api_key}
+            params = {"alt": "sse"}
         else:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{m_adi}:streamGenerateContent"
             headers = {"Content-Type": "application/json", "x-goog-api-key": api_key}
