@@ -851,7 +851,7 @@ def gemini_modelleri_al(api_key: str) -> list[str]:
         r = requests.get(
             "https://generativelanguage.googleapis.com/v1beta/models",
             headers={"x-goog-api-key": api_key},
-            timeout=10,
+            timeout=5,
         )
         if not r.ok:
             return []
@@ -861,13 +861,13 @@ def gemini_modelleri_al(api_key: str) -> list[str]:
             if "generateContent" not in methods:
                 continue
             name = str(m.get("name") or "").replace("models/", "").strip()
-            if name.startswith("gemini") and "embedding" not in name and "tts" not in name and "image" not in name:
+            if name.startswith("gemini") and not any(x in name for x in ("embedding", "tts", "image", "audio", "robotics", "computer")):
                 modeller.append(name)
-        # Flash modellerini öne al
+
         def _sira(n: str) -> tuple:
             flash = 0 if "flash" in n else 1
-            lite = 1 if "lite" in n else 0
             exp = 1 if ("exp" in n or "preview" in n) else 0
+            lite = 1 if "lite" in n else 0
             return (flash, exp, lite, n)
 
         return sorted(set(modeller), key=_sira)
@@ -875,11 +875,10 @@ def gemini_modelleri_al(api_key: str) -> list[str]:
         return []
 
 
-def gemini_stream_yanit(api_key: str, model_adi: str, gecmis: list[dict], kullanici_baglami: str):
-    """Google AI Studio (generativelanguage.googleapis.com) ile canlı model keşifli güvenli SSE yanıt üretir."""
+def gemini_yanit_uret(api_key: str, model_adi: str, gecmis: list[dict], kullanici_baglami: str) -> str:
+    """Google AI Studio generateContent API ile takılmadan, hızlı ve güvenli yanıt üretir."""
     if not api_key:
-        yield "Gemini API anahtarı bulunamadı. Sol menüdeki **⚙️ Ayarlar** bölümünden veya Streamlit Cloud Secrets üzerinden `GEMINI_API_KEY` ekleyebilirsin."
-        return
+        return "Gemini API anahtarı bulunamadı. Sol menüdeki **⚙️ Ayarlar** bölümünden veya Streamlit Cloud Secrets üzerinden `GEMINI_API_KEY` ekleyebilirsin."
 
     contents = []
     for m in gecmis[-4:]:
@@ -887,68 +886,76 @@ def gemini_stream_yanit(api_key: str, model_adi: str, gecmis: list[dict], kullan
         contents.append({"role": rol, "parts": [{"text": m["content"]}]})
     contents.append({"role": "user", "parts": [{"text": kullanici_baglami}]})
 
-    payload = {
-        "systemInstruction": {"parts": [{"text": SISTEM_PROMPT}]},
-        "contents": contents,
-        "generationConfig": {"temperature": 0.25, "maxOutputTokens": 550},
-    }
-
     canli_modeller = gemini_modelleri_al(api_key)
     aday_modeller = list(
         dict.fromkeys(
             ([model_adi] if model_adi else [])
-            + canli_modeller[:5]
-            + ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.0-flash", "gemini-2.5-flash-lite"]
+            + canli_modeller[:4]
+            + ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest", "gemini-2.5-flash-lite"]
         )
     )
 
     son_hata = None
     for m_adi in aday_modeller:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{m_adi}:streamGenerateContent"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{m_adi}:generateContent"
         headers = {"Content-Type": "application/json", "x-goog-api-key": api_key}
-        params = {"alt": "sse"}
+        gen_cfg: dict = {"temperature": 0.25, "maxOutputTokens": 700}
+        if "2.5" in m_adi:
+            # 2.5 serisinde düşünme token'larının yanıtı boş bırakmasını ve gecikmesini önle
+            gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
+
+        payload = {
+            "systemInstruction": {"parts": [{"text": SISTEM_PROMPT}]},
+            "contents": contents,
+            "generationConfig": gen_cfg,
+        }
+
         try:
-            with requests.post(url, headers=headers, params=params, json=payload, stream=True, timeout=60) as r:
-                if r.status_code == 404:
-                    son_hata = f"Model bulunamadı ({m_adi})"
-                    continue
-                if r.status_code in {400, 401, 403}:
-                    detay = ""
-                    try:
-                        detay = r.json().get("error", {}).get("message", "")[:180]
-                    except Exception:
-                        pass
-                    son_hata = f"HTTP {r.status_code}: {detay}" if detay else f"HTTP {r.status_code}"
-                    yield (
-                        "Gemini API anahtarı reddedildi. Lütfen Streamlit Secrets'taki `GEMINI_API_KEY` değerini kontrol et"
-                        f"{(' (' + detay + ')') if detay else ''}."
-                    )
-                    return
-                if r.status_code == 429:
-                    son_hata = f"Kota dolu ({m_adi})"
-                    continue
-                r.raise_for_status()
-                for line in r.iter_lines(decode_unicode=True):
-                    if not line or not line.startswith("data:"):
+            r = requests.post(url, headers=headers, json=payload, timeout=20)
+            # Eski bir model thinkingConfig kabul etmezse onsuz bir kez daha dene
+            if r.status_code == 400 and "thinkingConfig" in gen_cfg:
+                payload["generationConfig"].pop("thinkingConfig", None)
+                r = requests.post(url, headers=headers, json=payload, timeout=20)
+
+            if r.status_code == 404:
+                son_hata = f"Model bulunamadı ({m_adi})"
+                continue
+            if r.status_code == 429:
+                son_hata = f"Kota dolu ({m_adi})"
+                continue
+            if r.status_code in {400, 401, 403}:
+                detay = ""
+                try:
+                    detay = r.json().get("error", {}).get("message", "")[:180]
+                except Exception:
+                    pass
+                return (
+                    "Gemini API isteği reddedildi. Lütfen `GEMINI_API_KEY` değerini kontrol et"
+                    f"{(' (' + detay + ')') if detay else ''}."
+                )
+
+            r.raise_for_status()
+            veri = r.json()
+            parcalar = []
+            for cand in veri.get("candidates", []):
+                for part in cand.get("content", {}).get("parts", []):
+                    if part.get("thought"):
                         continue
-                    veri_str = line[5:].strip()
-                    if not veri_str or veri_str == "[DONE]":
-                        continue
-                    try:
-                        veri = json.loads(veri_str)
-                    except Exception:
-                        continue
-                    for cand in veri.get("candidates", []):
-                        for part in cand.get("content", {}).get("parts", []):
-                            txt = part.get("text", "")
-                            if txt:
-                                yield txt
-                return
+                    txt = part.get("text", "")
+                    if txt:
+                        parcalar.append(txt)
+            yanit = "".join(parcalar).strip()
+            if yanit:
+                return yanit
+            son_hata = f"Boş yanıt ({m_adi})"
+        except requests.exceptions.Timeout:
+            son_hata = f"Zaman aşımı ({m_adi})"
+            continue
         except Exception as e:
-            son_hata = re.sub(r"key=[^&\s]+", "key=***", str(e))
+            son_hata = re.sub(r"key=[^&\s]+", "key=***", str(e))[:160]
             continue
 
-    yield f"Gemini API yanıt üretemedi ({son_hata or 'bilinmeyen hata'}). Ayarlar'dan farklı bir model seçebilir veya kısa süre sonra tekrar deneyebilirsin."
+    return f"Gemini API yanıt üretemedi ({son_hata or 'bilinmeyen hata'}). Kısa süre sonra tekrar deneyebilir veya Ayarlar'dan Groq / Ham Prospektüs moduna geçebilirsin."
 
 
 def groq_stream_yanit(api_key: str, model_adi: str, gecmis: list[dict], kullanici_baglami: str):
@@ -1166,9 +1173,10 @@ def _sohbet_sorusu_isle(
 
     def _stream_uret(gecmis_kullan: list[dict], baglam: str) -> str:
         if mod == "Gemini API (Bulut)":
-            return st.write_stream(
-                gemini_stream_yanit(secret_al("GEMINI_API_KEY"), secili_model or "gemini-2.5-flash", gecmis_kullan, baglam)
-            ) or ""
+            with st.spinner("Yanıt hazırlanıyor..."):
+                txt = gemini_yanit_uret(secret_al("GEMINI_API_KEY"), secili_model or "gemini-2.5-flash", gecmis_kullan, baglam)
+            st.markdown(txt)
+            return txt
         if mod == "Groq API (Bulut)":
             return st.write_stream(
                 groq_stream_yanit(secret_al("GROQ_API_KEY"), secili_model or "llama-3.3-70b-versatile", gecmis_kullan, baglam)
