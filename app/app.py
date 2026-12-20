@@ -690,9 +690,10 @@ def secret_al(anahtar: str) -> str:
     return str(st.session_state.get(f"manual_{anahtar}", "")).strip()
 
 
+@st.cache_data(ttl=120, show_spinner=False)
 def ollama_modelleri_al() -> list[str]:
     try:
-        r = requests.get(f"{OLLAMA_URL}/api/tags", timeout=1.5)
+        r = requests.get(f"{OLLAMA_URL}/api/tags", timeout=0.35)
         r.raise_for_status()
         return sorted(m["name"] for m in r.json().get("models", []))
     except Exception:
@@ -865,10 +866,18 @@ def gemini_modelleri_al(api_key: str) -> list[str]:
                 modeller.append(name)
 
         def _sira(n: str) -> tuple:
-            flash = 0 if "flash" in n else 1
+            tercih = {
+                "gemini-2.5-flash": 0,
+                "gemini-2.0-flash": 1,
+                "gemini-2.5-flash-lite": 2,
+                "gemini-flash-latest": 3,
+            }
+            if n in tercih:
+                return (0, tercih[n], n)
+            flash = 0 if "flash" in n else 2
+            thinking = 1 if ("thinking" in n or "pro" in n) else 0
             exp = 1 if ("exp" in n or "preview" in n) else 0
-            lite = 1 if "lite" in n else 0
-            return (flash, exp, lite, n)
+            return (1, flash + thinking, exp, n)
 
         return sorted(set(modeller), key=_sira)
     except Exception:
@@ -876,7 +885,7 @@ def gemini_modelleri_al(api_key: str) -> list[str]:
 
 
 def gemini_yanit_uret(api_key: str, model_adi: str, gecmis: list[dict], kullanici_baglami: str) -> str:
-    """Google AI Studio generateContent API ile takılmadan, hızlı ve güvenli yanıt üretir."""
+    """Google AI Studio generateContent API ile takılmadan, hızlı (1-3 sn) ve güvenli yanıt üretir."""
     if not api_key:
         return "Gemini API anahtarı bulunamadı. Sol menüdeki **⚙️ Ayarlar** bölümünden veya Streamlit Cloud Secrets üzerinden `GEMINI_API_KEY` ekleyebilirsin."
 
@@ -886,22 +895,23 @@ def gemini_yanit_uret(api_key: str, model_adi: str, gecmis: list[dict], kullanic
         contents.append({"role": rol, "parts": [{"text": m["content"]}]})
     contents.append({"role": "user", "parts": [{"text": kullanici_baglami}]})
 
+    calisan_onbellek = st.session_state.get("calisan_gemini_model")
     canli_modeller = gemini_modelleri_al(api_key)
     aday_modeller = list(
         dict.fromkeys(
-            ([model_adi] if model_adi else [])
-            + canli_modeller[:4]
-            + ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest", "gemini-2.5-flash-lite"]
+            ([calisan_onbellek] if calisan_onbellek else [])
+            + ([model_adi] if model_adi else [])
+            + canli_modeller[:2]
+            + ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-flash-lite"]
         )
-    )
+    )[:3]
 
     son_hata = None
     for m_adi in aday_modeller:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{m_adi}:generateContent"
         headers = {"Content-Type": "application/json", "x-goog-api-key": api_key}
-        gen_cfg: dict = {"temperature": 0.25, "maxOutputTokens": 700}
-        if "2.5" in m_adi:
-            # 2.5 serisinde düşünme token'larının yanıtı boş bırakmasını ve gecikmesini önle
+        gen_cfg: dict = {"temperature": 0.25, "maxOutputTokens": 600}
+        if ("2.5" in m_adi or "3" in m_adi) and "flash" in m_adi:
             gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
 
         payload = {
@@ -911,11 +921,10 @@ def gemini_yanit_uret(api_key: str, model_adi: str, gecmis: list[dict], kullanic
         }
 
         try:
-            r = requests.post(url, headers=headers, json=payload, timeout=20)
-            # Eski bir model thinkingConfig kabul etmezse onsuz bir kez daha dene
+            r = requests.post(url, headers=headers, json=payload, timeout=12)
             if r.status_code == 400 and "thinkingConfig" in gen_cfg:
                 payload["generationConfig"].pop("thinkingConfig", None)
-                r = requests.post(url, headers=headers, json=payload, timeout=20)
+                r = requests.post(url, headers=headers, json=payload, timeout=12)
 
             if r.status_code == 404:
                 son_hata = f"Model bulunamadı ({m_adi})"
@@ -946,6 +955,7 @@ def gemini_yanit_uret(api_key: str, model_adi: str, gecmis: list[dict], kullanic
                         parcalar.append(txt)
             yanit = "".join(parcalar).strip()
             if yanit:
+                st.session_state["calisan_gemini_model"] = m_adi
                 return yanit
             son_hata = f"Boş yanıt ({m_adi})"
         except requests.exceptions.Timeout:
