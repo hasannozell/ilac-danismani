@@ -1,6 +1,7 @@
 import importlib
 import json
 import os
+import re
 import sys
 import time
 import uuid
@@ -842,7 +843,7 @@ def baglam_metni_olustur(
 
 
 def gemini_stream_yanit(api_key: str, model_adi: str, gecmis: list[dict], kullanici_baglami: str):
-    """Google Gemini REST SSE API ile ek paket gerekmeden akıcı yanıt üretir."""
+    """Google AI Studio (AIza...) ve Vertex AI Express (AQ....) anahtarlarıyla güvenli SSE yanıt üretir."""
     if not api_key:
         yield "Gemini API anahtarı bulunamadı. Sol menüdeki **⚙️ Ayarlar** bölümünden veya Streamlit Cloud Secrets üzerinden `GEMINI_API_KEY` ekleyebilirsin."
         return
@@ -853,38 +854,68 @@ def gemini_stream_yanit(api_key: str, model_adi: str, gecmis: list[dict], kullan
         contents.append({"role": rol, "parts": [{"text": m["content"]}]})
     contents.append({"role": "user", "parts": [{"text": kullanici_baglami}]})
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_adi}:streamGenerateContent?alt=sse&key={api_key}"
     payload = {
         "systemInstruction": {"parts": [{"text": SISTEM_PROMPT}]},
         "contents": contents,
         "generationConfig": {"temperature": 0.25, "maxOutputTokens": 550},
     }
-    try:
-        with requests.post(url, json=payload, stream=True, timeout=60) as r:
-            if r.status_code == 400 or r.status_code == 403:
-                yield "Gemini API anahtarı geçersiz veya yetkisiz görünüyor. `GEMINI_API_KEY` değerini kontrol edebilirsin."
+
+    vertex_express = api_key.startswith("AQ.")
+    aday_modeller = list(dict.fromkeys([model_adi, "gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-flash-lite"]))
+
+    son_hata = None
+    for m_adi in aday_modeller:
+        if vertex_express:
+            url = f"https://aiplatform.googleapis.com/v1/publishers/google/models/{m_adi}:streamGenerateContent"
+            headers = {"Content-Type": "application/json"}
+            params = {"alt": "sse", "key": api_key}
+        else:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{m_adi}:streamGenerateContent"
+            headers = {"Content-Type": "application/json", "x-goog-api-key": api_key}
+            params = {"alt": "sse"}
+
+        try:
+            with requests.post(url, headers=headers, params=params, json=payload, stream=True, timeout=60) as r:
+                if r.status_code == 404:
+                    son_hata = f"Model bulunamadı ({m_adi})"
+                    continue
+                if r.status_code in {400, 401, 403}:
+                    detay = ""
+                    try:
+                        detay = r.json().get("error", {}).get("message", "")[:160]
+                    except Exception:
+                        pass
+                    yield (
+                        "Gemini API anahtarı reddedildi veya bu uç nokta için yetkili değil. "
+                        "Google AI Studio'dan (`aistudio.google.com/apikey`) `AIza...` ile başlayan standart bir "
+                        f"Gemini API anahtarı alıp Streamlit Secrets'a eklemeni öneririm.{(' (' + detay + ')') if detay else ''}"
+                    )
+                    return
+                if r.status_code == 429:
+                    yield "Gemini ücretsiz kullanım kotası anlık doldu. Birkaç saniye sonra tekrar deneyebilir veya Ayarlar'dan Groq / Ham Prospektüs moduna geçebilirsin."
+                    return
+                r.raise_for_status()
+                for line in r.iter_lines(decode_unicode=True):
+                    if not line or not line.startswith("data:"):
+                        continue
+                    veri_str = line[5:].strip()
+                    if not veri_str or veri_str == "[DONE]":
+                        continue
+                    try:
+                        veri = json.loads(veri_str)
+                    except Exception:
+                        continue
+                    for cand in veri.get("candidates", []):
+                        for part in cand.get("content", {}).get("parts", []):
+                            txt = part.get("text", "")
+                            if txt:
+                                yield txt
                 return
-            if r.status_code == 429:
-                yield "Gemini ücretsiz kullanım kotası anlık doldu. Birkaç saniye sonra tekrar deneyebilir veya Ayarlar'dan Groq / Ham Prospektüs moduna geçebilirsin."
-                return
-            r.raise_for_status()
-            for line in r.iter_lines(decode_unicode=True):
-                if not line or not line.startswith("data:"):
-                    continue
-                veri_str = line[5:].strip()
-                if not veri_str or veri_str == "[DONE]":
-                    continue
-                try:
-                    veri = json.loads(veri_str)
-                except Exception:
-                    continue
-                for cand in veri.get("candidates", []):
-                    for part in cand.get("content", {}).get("parts", []):
-                        txt = part.get("text", "")
-                        if txt:
-                            yield txt
-    except Exception as e:
-        yield f"Gemini API yanıt üretirken hata oluştu: {e}"
+        except Exception as e:
+            son_hata = re.sub(r"key=[^&\s]+", "key=***", str(e))
+            continue
+
+    yield f"Gemini API yanıt üretemedi ({son_hata or 'bilinmeyen hata'}). `AIza...` ile başlayan bir Google AI Studio anahtarı kullanmayı deneyebilirsin."
 
 
 def groq_stream_yanit(api_key: str, model_adi: str, gecmis: list[dict], kullanici_baglami: str):
