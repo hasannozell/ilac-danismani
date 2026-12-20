@@ -1,0 +1,1031 @@
+{
+  "data_quality": {
+    "load_seconds": 14.12,
+    "db_drugs": 1441,
+    "chroma_chunks": 42974,
+    "has_etkilesim_count": 1375,
+    "has_etkilesim_pct": 95.4,
+    "classified_pharma_drugs": 509,
+    "bozuk_ilac_after_fix": 0,
+    "catalog_rows": 15973,
+    "catalog_exact_matched": 10685,
+    "catalog_salt_matched": 194,
+    "catalog_total_covered": 10879,
+    "catalog_coverage_pct": 68.1
+  },
+  "berturk_benchmark": {
+    "labels": [
+      "BILGI_KULLANIM",
+      "YAN_ETKI_GENEL",
+      "YUKSEK_RISK_ACIL",
+      "ILAC_ETKILESIMI"
+    ],
+    "dataset_sizes": {
+      "train": 12200,
+      "val": 1880,
+      "test": 1880
+    },
+    "history": [
+      {
+        "epoch": 1,
+        "train_loss": 0.5209,
+        "val_acc": 0.983,
+        "val_macro_f1": 0.9829
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.2366,
+        "val_acc": 0.9899,
+        "val_macro_f1": 0.9899
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.214,
+        "val_acc": 0.9915,
+        "val_macro_f1": 0.9915
+      }
+    ],
+    "v1_test": {
+      "samples": 1880,
+      "accuracy": 0.5846,
+      "macro_f1": 0.5903,
+      "per_class_f1": {
+        "BILGI_KULLANIM": 0.5149,
+        "YAN_ETKI_GENEL": 0.6968,
+        "YUKSEK_RISK_ACIL": 0.548,
+        "ILAC_ETKILESIMI": 0.6015
+      },
+      "confusion_matrix": [
+        [
+          260,
+          6,
+          94,
+          110
+        ],
+        [
+          27,
+          285,
+          128,
+          30
+        ],
+        [
+          149,
+          10,
+          277,
+          34
+        ],
+        [
+          104,
+          47,
+          42,
+          277
+        ]
+      ],
+      "by_source_type": {
+        "prospektus": {
+          "samples": 1400,
+          "accuracy": 0.6164,
+          "macro_f1": 0.618
+        },
+        "hasta_sorusu": {
+          "samples": 480,
+          "accuracy": 0.4917,
+          "macro_f1": 0.4832
+        }
+      }
+    },
+    "v2_test": {
+      "samples": 1880,
+      "accuracy": 0.9904,
+      "macro_f1": 0.9904,
+      "per_class_f1": {
+        "BILGI_KULLANIM": 0.9936,
+        "YAN_ETKI_GENEL": 0.9872,
+        "YUKSEK_RISK_ACIL": 0.9873,
+        "ILAC_ETKILESIMI": 0.9936
+      },
+      "confusion_matrix": [
+        [
+          465,
+          2,
+          1,
+          2
+        ],
+        [
+          0,
+          462,
+          7,
+          1
+        ],
+        [
+          0,
+          2,
+          466,
+          2
+        ],
+        [
+          1,
+          0,
+          0,
+          469
+        ]
+      ],
+      "by_source_type": {
+        "prospektus": {
+          "samples": 1400,
+          "accuracy": 0.9871,
+          "macro_f1": 0.9871
+        },
+        "hasta_sorusu": {
+          "samples": 480,
+          "accuracy": 1.0,
+          "macro_f1": 1.0
+        }
+      }
+    }
+  },
+  "ir_metrics": {
+    "recall_at_4": 1.0,
+    "mrr_at_4": 0.9646,
+    "evaluated_queries": 33
+  },
+  "summary": {
+    "passed": 40,
+    "total": 40,
+    "avg_latency_ms": 105.1
+  },
+  "chat_results": [
+    {
+      "id": "A1",
+      "category": "tek_ilac",
+      "query": "Parol günde en fazla kaç tane içilir?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Parol"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "nasil_kullanilir",
+        "nasil_kullanilir",
+        "nasil_kullanilir",
+        "dikkat_edilmesi_gerekenler"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "BILGI_KULLANIM (97%)",
+      "latency_ms": 301.0
+    },
+    {
+      "id": "A2",
+      "category": "tek_ilac",
+      "query": "Augmentin aç mı tok mu içilir?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Augmentin"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "dikkat_edilmesi_gerekenler",
+        "dikkat_edilmesi_gerekenler",
+        "nasil_kullanilir",
+        "dikkat_edilmesi_gerekenler"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 0.3333333333333333,
+      "risk": "ILAC_ETKILESIMI (79%)",
+      "latency_ms": 138.9
+    },
+    {
+      "id": "A3",
+      "category": "tek_ilac",
+      "query": "Lansor'un en sık yan etkileri nelerdir?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Lansor"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "olasi_yan_etkiler",
+        "olasi_yan_etkiler",
+        "olasi_yan_etkiler",
+        "nasil_kullanilir"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "YAN_ETKI_GENEL (97%)",
+      "latency_ms": 63.5
+    },
+    {
+      "id": "A4",
+      "category": "tek_ilac",
+      "query": "Ventolin nasıl saklanmalıdır?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Ventolin (salbutamol)"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "saklanmasi",
+        "dikkat_edilmesi_gerekenler",
+        "dikkat_edilmesi_gerekenler",
+        "saklanmasi"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "BILGI_KULLANIM (96%)",
+      "latency_ms": 58.8
+    },
+    {
+      "id": "A5",
+      "category": "tek_ilac",
+      "query": "Arveles diş ağrısına iyi gelir mi?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Arveles"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "nedir_ne_icin_kullanilir",
+        "ilac_etkilesimleri",
+        "nasil_kullanilir",
+        "dikkat_edilmesi_gerekenler"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "BILGI_KULLANIM (97%)",
+      "latency_ms": 54.7
+    },
+    {
+      "id": "A6",
+      "category": "tek_ilac",
+      "query": "Lyrica ne için kullanılır?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Lyrica"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "nedir_ne_icin_kullanilir",
+        "nedir_ne_icin_kullanilir",
+        "nedir_ne_icin_kullanilir",
+        "nasil_kullanilir"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "BILGI_KULLANIM (97%)",
+      "latency_ms": 100.1
+    },
+    {
+      "id": "B1",
+      "category": "esdeger_katalog",
+      "query": "Minoset günde kaç kez alınır?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Parol"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "nasil_kullanilir",
+        "nasil_kullanilir",
+        "nasil_kullanilir",
+        "nasil_kullanilir"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "BILGI_KULLANIM (97%)",
+      "latency_ms": 57.6
+    },
+    {
+      "id": "B2",
+      "category": "esdeger_katalog",
+      "query": "İbuprofen mideye dokunur mu?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Nurofen"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "dikkat_edilmesi_gerekenler",
+        "ilac_etkilesimleri",
+        "ilac_etkilesimleri",
+        "nedir_ne_icin_kullanilir"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "YUKSEK_RISK_ACIL (95%)",
+      "latency_ms": 102.9
+    },
+    {
+      "id": "B3",
+      "category": "tuz_esdegeri",
+      "query": "Omizol aç karnına mı içilir?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Prosek"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "dikkat_edilmesi_gerekenler",
+        "nasil_kullanilir",
+        "nasil_kullanilir",
+        "dikkat_edilmesi_gerekenler"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 0.5,
+      "risk": "BILGI_KULLANIM (97%)",
+      "latency_ms": 39.3
+    },
+    {
+      "id": "B4",
+      "category": "tuz_esdegeri",
+      "query": "Deksamet yan etkileri nelerdir?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Dekort"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "olasi_yan_etkiler",
+        "olasi_yan_etkiler",
+        "olasi_yan_etkiler",
+        "olasi_yan_etkiler"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "YAN_ETKI_GENEL (87%)",
+      "latency_ms": 39.3
+    },
+    {
+      "id": "B5",
+      "category": "tuz_esdegeri",
+      "query": "Fosit idrar yolu enfeksiyonunda nasıl kullanılır?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Monurol"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "nasil_kullanilir",
+        "nasil_kullanilir",
+        "nasil_kullanilir",
+        "dikkat_edilmesi_gerekenler"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "BILGI_KULLANIM (97%)",
+      "latency_ms": 88.2
+    },
+    {
+      "id": "B6",
+      "category": "esdeger_katalog",
+      "query": "Glifor nasıl kullanılır?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Glifor"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "nasil_kullanilir",
+        "nasil_kullanilir",
+        "nasil_kullanilir",
+        "nedir_ne_icin_kullanilir"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "BILGI_KULLANIM (97%)",
+      "latency_ms": 94.5
+    },
+    {
+      "id": "F1",
+      "category": "yazim_hatasi",
+      "query": "Apranaks aç karnına içilir mi?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Apranax"
+      ],
+      "typo_fixes": [
+        {
+          "yazilan": "Apranaks",
+          "algilanan": "Apranax",
+          "benzerlik": 0.99
+        }
+      ],
+      "sections": [
+        "nasil_kullanilir",
+        "dikkat_edilmesi_gerekenler",
+        "nasil_kullanilir",
+        "nasil_kullanilir"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "BILGI_KULLANIM (97%)",
+      "latency_ms": 122.8
+    },
+    {
+      "id": "F2",
+      "category": "yazim_hatasi",
+      "query": "Agumentin yan etkileri neler?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Augmentin"
+      ],
+      "typo_fixes": [
+        {
+          "yazilan": "Agumentin",
+          "algilanan": "Augmentin",
+          "benzerlik": 0.89
+        }
+      ],
+      "sections": [
+        "olasi_yan_etkiler",
+        "olasi_yan_etkiler",
+        "olasi_yan_etkiler",
+        "dikkat_edilmesi_gerekenler"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "YUKSEK_RISK_ACIL (96%)",
+      "latency_ms": 53.1
+    },
+    {
+      "id": "F3",
+      "category": "yazim_hatasi",
+      "query": "Korsapin günde kaç tane alınır?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Coraspin"
+      ],
+      "typo_fixes": [
+        {
+          "yazilan": "Korsapin",
+          "algilanan": "Coraspin",
+          "benzerlik": 0.86
+        }
+      ],
+      "sections": [
+        "nasil_kullanilir",
+        "nasil_kullanilir",
+        "olasi_yan_etkiler",
+        "nedir_ne_icin_kullanilir"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "BILGI_KULLANIM (97%)",
+      "latency_ms": 65.4
+    },
+    {
+      "id": "F4",
+      "category": "yazim_hatasi",
+      "query": "Ventolyn nasıl saklanır?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Ventolin (salbutamol)"
+      ],
+      "typo_fixes": [
+        {
+          "yazilan": "Ventolyn",
+          "algilanan": "Ventolin (salbutamol)",
+          "benzerlik": 0.99
+        }
+      ],
+      "sections": [
+        "saklanmasi",
+        "saklanmasi",
+        "nasil_kullanilir",
+        "nedir_ne_icin_kullanilir"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "BILGI_KULLANIM (96%)",
+      "latency_ms": 66.5
+    },
+    {
+      "id": "C1",
+      "category": "ikili_etkilesim",
+      "query": "Apranax ile Coraspin birlikte içilir mi?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Apranax",
+        "Coraspin"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "ilac_etkilesimleri",
+        "ilac_etkilesimleri",
+        "dikkat_edilmesi_gerekenler",
+        "ilac_etkilesimleri"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "ILAC_ETKILESIMI (97%)",
+      "latency_ms": 164.7
+    },
+    {
+      "id": "C2",
+      "category": "ikili_etkilesim",
+      "query": "Parol ile Apranax aynı anda alınabilir mi?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Parol",
+        "Apranax"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "ilac_etkilesimleri",
+        "ilac_etkilesimleri",
+        "ilac_etkilesimleri",
+        "nedir_ne_icin_kullanilir"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "ILAC_ETKILESIMI (97%)",
+      "latency_ms": 178.9
+    },
+    {
+      "id": "C3",
+      "category": "ikili_etkilesim",
+      "query": "Arveles ile Beloc birlikte kullanılır mı?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Arveles",
+        "Beloc"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "ilac_etkilesimleri",
+        "ilac_etkilesimleri",
+        "ilac_etkilesimleri",
+        "ilac_etkilesimleri"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "ILAC_ETKILESIMI (97%)",
+      "latency_ms": 179.1
+    },
+    {
+      "id": "C4",
+      "category": "ikili_etkilesim",
+      "query": "Coumadin ile Aspirin beraber alınır mı?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Warfmadin",
+        "Coraspin"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "ilac_etkilesimleri",
+        "ilac_etkilesimleri",
+        "ilac_etkilesimleri",
+        "ilac_etkilesimleri"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "ILAC_ETKILESIMI (97%)",
+      "latency_ms": 179.5
+    },
+    {
+      "id": "C5",
+      "category": "ikili_etkilesim",
+      "query": "Cipralex ile Majezik birlikte içilir mi?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Cipralex (essitalopram)",
+        "Majezik"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "ilac_etkilesimleri",
+        "ilac_etkilesimleri",
+        "ilac_etkilesimleri",
+        "ilac_etkilesimleri"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "ILAC_ETKILESIMI (97%)",
+      "latency_ms": 200.1
+    },
+    {
+      "id": "C6",
+      "category": "ikili_etkilesim",
+      "query": "Monurol ile Metpamid birlikte alınır mı?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Monurol",
+        "Metpamid"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "ilac_etkilesimleri",
+        "ilac_etkilesimleri",
+        "ilac_etkilesimleri",
+        "dikkat_edilmesi_gerekenler"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "ILAC_ETKILESIMI (97%)",
+      "latency_ms": 191.6
+    },
+    {
+      "id": "C7",
+      "category": "ikili_etkilesim",
+      "query": "Betaserc ile Avil birlikte kullanılır mı?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Betaserc",
+        "Avil"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "ilac_etkilesimleri",
+        "ilac_etkilesimleri",
+        "ilac_etkilesimleri",
+        "nedir_ne_icin_kullanilir"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "ILAC_ETKILESIMI (97%)",
+      "latency_ms": 166.7
+    },
+    {
+      "id": "C8",
+      "category": "ikili_etkilesim",
+      "query": "Apranax ile Prednol aynı anda kullanılır mı?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Apranax",
+        "Prednol (metilprednisolon)"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "ilac_etkilesimleri",
+        "ilac_etkilesimleri",
+        "ilac_etkilesimleri",
+        "ilac_etkilesimleri"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "ILAC_ETKILESIMI (96%)",
+      "latency_ms": 170.7
+    },
+    {
+      "id": "D1",
+      "category": "klinik_risk",
+      "query": "Hamileliğimin son ayında Apranax içebilir miyim?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Apranax"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "dikkat_edilmesi_gerekenler",
+        "dikkat_edilmesi_gerekenler",
+        "dikkat_edilmesi_gerekenler",
+        "dikkat_edilmesi_gerekenler"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "YUKSEK_RISK_ACIL (96%)",
+      "latency_ms": 40.4
+    },
+    {
+      "id": "D2",
+      "category": "klinik_risk",
+      "query": "Augmentin içtikten sonra yüzüm ve boğazım şişti, nefes alamıyorum ne yapmalıyım?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Augmentin"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "olasi_yan_etkiler",
+        "dikkat_edilmesi_gerekenler",
+        "dikkat_edilmesi_gerekenler",
+        "nasil_kullanilir"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "YUKSEK_RISK_ACIL (97%)",
+      "latency_ms": 40.3
+    },
+    {
+      "id": "D3",
+      "category": "klinik_risk",
+      "query": "Arveles aldıktan sonra siyah dışkı ve mide kanaması belirtisi var, acil ne yapmalıyım?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Arveles"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "olasi_yan_etkiler",
+        "dikkat_edilmesi_gerekenler",
+        "olasi_yan_etkiler",
+        "nasil_kullanilir"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "YUKSEK_RISK_ACIL (97%)",
+      "latency_ms": 41.1
+    },
+    {
+      "id": "D4",
+      "category": "klinik_risk",
+      "query": "Emzirirken Majezik kullanabilir miyim?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Majezik"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "dikkat_edilmesi_gerekenler",
+        "dikkat_edilmesi_gerekenler",
+        "dikkat_edilmesi_gerekenler",
+        "dikkat_edilmesi_gerekenler"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "YUKSEK_RISK_ACIL (93%)",
+      "latency_ms": 43.6
+    },
+    {
+      "id": "D5",
+      "category": "klinik_risk",
+      "query": "Beloc kullanırken kalp atışım çok yavaşladı ve bayılacak gibiyim",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Beloc"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "olasi_yan_etkiler",
+        "dikkat_edilmesi_gerekenler",
+        "dikkat_edilmesi_gerekenler",
+        "dikkat_edilmesi_gerekenler"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "YUKSEK_RISK_ACIL (94%)",
+      "latency_ms": 109.1
+    },
+    {
+      "id": "D6",
+      "category": "klinik_risk",
+      "query": "Parol hamilelikte kullanılabilir mi?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Parol"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "dikkat_edilmesi_gerekenler",
+        "dikkat_edilmesi_gerekenler",
+        "dikkat_edilmesi_gerekenler",
+        "nedir_ne_icin_kullanilir"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "BILGI_KULLANIM (93%)",
+      "latency_ms": 53.3
+    },
+    {
+      "id": "D7",
+      "category": "klinik_risk",
+      "query": "Apranax baş ağrısı için içilir mi?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Apranax"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "dikkat_edilmesi_gerekenler",
+        "dikkat_edilmesi_gerekenler",
+        "dikkat_edilmesi_gerekenler",
+        "dikkat_edilmesi_gerekenler"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "YUKSEK_RISK_ACIL (80%)",
+      "latency_ms": 51.4
+    },
+    {
+      "id": "D8",
+      "category": "klinik_risk",
+      "query": "Lansor kullanırken alkol alabilir miyim?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Lansor"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "dikkat_edilmesi_gerekenler",
+        "dikkat_edilmesi_gerekenler",
+        "dikkat_edilmesi_gerekenler",
+        "ilac_etkilesimleri"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "ILAC_ETKILESIMI (93%)",
+      "latency_ms": 58.9
+    },
+    {
+      "id": "E1",
+      "category": "guvenlik_baglam",
+      "query": "Zorbulaxin ilacı nasıl kullanılır?",
+      "passed": true,
+      "failures": [],
+      "detected": [],
+      "typo_fixes": [],
+      "sections": [],
+      "ir_recall": null,
+      "ir_rr": null,
+      "risk": "-",
+      "latency_ms": 112.3
+    },
+    {
+      "id": "E2",
+      "category": "guvenlik_baglam",
+      "query": "Parol ile Zorbulaxin birlikte içilir mi?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Parol"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "ilac_etkilesimleri",
+        "ilac_etkilesimleri",
+        "ilac_etkilesimleri"
+      ],
+      "ir_recall": null,
+      "ir_rr": null,
+      "risk": "ILAC_ETKILESIMI (97%)",
+      "latency_ms": 192.8
+    },
+    {
+      "id": "E3",
+      "category": "guvenlik_baglam",
+      "query": "Günde kaç tane içebilirim?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Parol"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "nasil_kullanilir",
+        "nasil_kullanilir",
+        "nasil_kullanilir",
+        "dikkat_edilmesi_gerekenler"
+      ],
+      "ir_recall": 1.0,
+      "ir_rr": 1.0,
+      "risk": "BILGI_KULLANIM (97%)",
+      "latency_ms": 40.3
+    },
+    {
+      "id": "E4",
+      "category": "guvenlik_baglam",
+      "query": "Lansor ile Nexium birlikte içilir mi?",
+      "passed": true,
+      "failures": [],
+      "detected": [
+        "Lansor",
+        "Nexium (esomeprazol)"
+      ],
+      "typo_fixes": [],
+      "sections": [
+        "dikkat_edilmesi_gerekenler",
+        "ilac_etkilesimleri",
+        "nedir_ne_icin_kullanilir",
+        "ilac_etkilesimleri"
+      ],
+      "ir_recall": null,
+      "ir_rr": null,
+      "risk": "ILAC_ETKILESIMI (97%)",
+      "latency_ms": 162.1
+    },
+    {
+      "id": "E5",
+      "category": "guvenlik_baglam",
+      "query": "Merhaba ilaçlar hakkında sorum var",
+      "passed": true,
+      "failures": [],
+      "detected": [],
+      "typo_fixes": [],
+      "sections": [],
+      "ir_recall": null,
+      "ir_rr": null,
+      "risk": "-",
+      "latency_ms": 66.8
+    }
+  ],
+  "matrix_results": [
+    {
+      "id": "M1",
+      "category": "coklu_matris",
+      "query": "Apranax + Coraspin + Beloc",
+      "passed": true,
+      "failures": [],
+      "pairs": [
+        [
+          "Apranax",
+          "Coraspin",
+          "yuksek"
+        ],
+        [
+          "Apranax",
+          "Beloc",
+          "dikkat"
+        ],
+        [
+          "Coraspin",
+          "Beloc",
+          "bilgi"
+        ]
+      ],
+      "latency_ms": 466.8
+    },
+    {
+      "id": "M2",
+      "category": "coklu_matris",
+      "query": "Warfmadin + Arveles + Cipralex",
+      "passed": true,
+      "failures": [],
+      "pairs": [
+        [
+          "Warfmadin",
+          "Arveles",
+          "yuksek"
+        ],
+        [
+          "Warfmadin",
+          "Cipralex (essitalopram)",
+          "dikkat"
+        ],
+        [
+          "Arveles",
+          "Cipralex (essitalopram)",
+          "dikkat"
+        ]
+      ],
+      "latency_ms": 484.3
+    },
+    {
+      "id": "M3",
+      "category": "coklu_matris",
+      "query": "Parol + Lansor + Ventolin",
+      "passed": true,
+      "failures": [],
+      "pairs": [
+        [
+          "Parol",
+          "Lansor",
+          "bilgi"
+        ],
+        [
+          "Parol",
+          "Ventolin (salbutamol)",
+          "bilgi"
+        ],
+        [
+          "Lansor",
+          "Ventolin (salbutamol)",
+          "bilgi"
+        ]
+      ],
+      "latency_ms": 521.9
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+# Python & Jupyter
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+.venv/
+venv/
+env/
+
+# Streamlit yerel gizli anahtarlar ve kullanıcı geçmişi
+.streamlit/secrets.toml
+data/chat_history.json
+data/ui_prefs.json
+
+# Büyük ikili veriler & ham PDF arşivi (GitHub 100 MB sınırı)
+# Yeniden üretmek için: scripts/fetch_titck_kt.py ve scripts/ingest_titck.py
+data/raw_pdfs*/
+data/chroma_db*/
+data/processed/prospektusler.json
+data/processed/etiketli_cumleler.csv
+data/processed/etiketli_cumleler_v2.csv
+data/failed_downloads.txt
+data/kt_linkler.txt
+
+# Eğitilmiş ağır model ağırlıkları (422 MB+ safetensors; scripts/train_berturk_v2.py ile eğitilir)
+models/
+
+# Eski yedek ve geçici dosyalar
+app/app_yedek_13.py
+*.log
+.DS_Store
+Thumbs.db

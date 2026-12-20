@@ -1,0 +1,131 @@
+{
+  "labels": [
+    "BILGI_KULLANIM",
+    "YAN_ETKI_GENEL",
+    "YUKSEK_RISK_ACIL",
+    "ILAC_ETKILESIMI"
+  ],
+  "dataset_sizes": {
+    "train": 12200,
+    "val": 1880,
+    "test": 1880
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.5209,
+      "val_acc": 0.983,
+      "val_macro_f1": 0.9829
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.2366,
+      "val_acc": 0.9899,
+      "val_macro_f1": 0.9899
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.214,
+      "val_acc": 0.9915,
+      "val_macro_f1": 0.9915
+    }
+  ],
+  "v1_test": {
+    "samples": 1880,
+    "accuracy": 0.5846,
+    "macro_f1": 0.5903,
+    "per_class_f1": {
+      "BILGI_KULLANIM": 0.5149,
+      "YAN_ETKI_GENEL": 0.6968,
+      "YUKSEK_RISK_ACIL": 0.548,
+      "ILAC_ETKILESIMI": 0.6015
+    },
+    "confusion_matrix": [
+      [
+        260,
+        6,
+        94,
+        110
+      ],
+      [
+        27,
+        285,
+        128,
+        30
+      ],
+      [
+        149,
+        10,
+        277,
+        34
+      ],
+      [
+        104,
+        47,
+        42,
+        277
+      ]
+    ],
+    "by_source_type": {
+      "prospektus": {
+        "samples": 1400,
+        "accuracy": 0.6164,
+        "macro_f1": 0.618
+      },
+      "hasta_sorusu": {
+        "samples": 480,
+        "accuracy": 0.4917,
+        "macro_f1": 0.4832
+      }
+    }
+  },
+  "v2_test": {
+    "samples": 1880,
+    "accuracy": 0.9904,
+    "macro_f1": 0.9904,
+    "per_class_f1": {
+      "BILGI_KULLANIM": 0.9936,
+      "YAN_ETKI_GENEL": 0.9872,
+      "YUKSEK_RISK_ACIL": 0.9873,
+      "ILAC_ETKILESIMI": 0.9936
+    },
+    "confusion_matrix": [
+      [
+        465,
+        2,
+        1,
+        2
+      ],
+      [
+        0,
+        462,
+        7,
+        1
+      ],
+      [
+        0,
+        2,
+        466,
+        2
+      ],
+      [
+        1,
+        0,
+        0,
+        469
+      ]
+    ],
+    "by_source_type": {
+      "prospektus": {
+        "samples": 1400,
+        "accuracy": 0.9871,
+        "macro_f1": 0.9871
+      },
+      "hasta_sorusu": {
+        "samples": 480,
+        "accuracy": 1.0,
+        "macro_f1": 1.0
+      }
+    }
+  }
+}
