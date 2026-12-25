@@ -1725,6 +1725,7 @@ def render_ui():
 
             if st.button("⚖️ Bu ilacı başka bir ilaçla karşılaştır", key="rehber_to_cmp"):
                 st.session_state.cmp_ilac_a = secili_rehber
+                st.session_state.sel_cmp_a = secili_rehber
                 st.session_state.aktif_gorunum = "karsilastir"
                 st.rerun()
 
@@ -1768,6 +1769,8 @@ def render_ui():
                 if ia and ib:
                     st.session_state.cmp_ilac_a = ia
                     st.session_state.cmp_ilac_b = ib
+                    st.session_state.sel_cmp_a = ia
+                    st.session_state.sel_cmp_b = ib
                     st.rerun()
 
         col_sel_a, col_sel_b = st.columns(2, gap="medium")
